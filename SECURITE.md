@@ -109,3 +109,32 @@ Chaque correction suit le même déroulé : test qui montre la faille, correctio
     ```
   - Avant : HTTP 500 avec `<pre>SqliteError: NOT NULL constraint failed: annonces.titre<br> at C:\Users\…\TP Final\app.js:90:109<br> at Layer.handle … node_modules\express\lib\router\layer.js …`. Même chose avec `Error: Illegal arguments: undefined, string at Object.compareSync (…node_modules\bcryptjs…)`.
   - Après : HTTP 500 avec seulement `Une erreur est survenue`. L'erreur détaillée n'apparaît que dans les logs du serveur. `GET /annonces/abc` renvoie `404 Annonce introuvable`.
+
+## 6. Force brute sur la connexion et mots de passe faibles
+
+- **Gravité :** moyenne. Sans limite d'essais, on peut tester des milliers de mots de passe. Les mots de passe courts sont acceptés, et aucune trace des tentatives n'est gardée.
+- **Origine :** audit reçu
+- **Avant :**
+  - `app.js`, route `POST /connexion` : aucune limite d'essais.
+  - Route `POST /inscription` : aucun contrôle du mot de passe.
+  - Aucun log des échecs de connexion.
+- **Correction :**
+  - `express-rate-limit` sur `POST /connexion` : 5 échecs par IP sur 15 minutes. Au-delà, réponse 429 avec le message « Trop de tentatives de connexion. Réessayez dans 15 minutes. ».
+  - Un échec de connexion renvoie maintenant le code 401. Avec `skipSuccessfulRequests: true`, seuls les échecs comptent : des utilisateurs qui se connectent normalement derrière la même IP (réseau de l'école) ne sont pas bloqués.
+  - À l'inscription, le mot de passe doit faire au moins 8 caractères, sinon le message « Le mot de passe doit faire au moins 8 caractères. » s'affiche. Ce contrôle évite aussi l'erreur 500 quand le mot de passe est absent.
+  - Chaque échec de connexion est écrit dans les logs : `Connexion échouée : utilisateur "alice", ip ::1, le 2026-12-16T14:08:22.967Z`. Le mot de passe n'apparaît jamais.
+  - Les comptes de test créés par le seed (`bob123` fait 6 caractères) sont gardés tels quels : le contrôle s'applique seulement à l'inscription.
+- **Preuve :**
+  ```
+  for i in 1 2 3 4 5 6; do curl -s -d "username=alice&password=faux$i" http://localhost:3000/connexion; done
+  curl -d "username=tom2&password=tom" http://localhost:3000/inscription
+  ```
+  - Avant :
+    - les 6 essais renvoient `200 Identifiants incorrects`, sans aucun blocage ;
+    - rien dans les logs ;
+    - l'inscription `tom` / `tom` est acceptée (302), puis la connexion avec `tom` / `tom` marche.
+  - Après :
+    - essais 1 à 5 : `401 Identifiants incorrects` ;
+    - essai 6 : `429 Trop de tentatives de connexion. Réessayez dans 15 minutes.` Un 7e essai avec le bon mot de passe est lui aussi bloqué (429) ;
+    - 5 lignes `Connexion échouée : …` dans les logs, sans mot de passe ;
+    - l'inscription avec le mot de passe `tom` affiche « Le mot de passe doit faire au moins 8 caractères. », alors que `tompass123` est accepté (302).

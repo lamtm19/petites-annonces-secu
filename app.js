@@ -3,6 +3,7 @@ const session = require('express-session');
 const path = require('path');
 const crypto = require('crypto');
 const helmet = require('helmet');
+const { rateLimit } = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const db = require('./db');
 const seed = require('./seed');
@@ -46,6 +47,9 @@ app.get('/inscription', (req, res) => {
 
 app.post('/inscription', (req, res) => {
   const { username, password } = req.body;
+  if (!password || password.length < 8) {
+    return res.render('inscription', { erreur: 'Le mot de passe doit faire au moins 8 caractères.' });
+  }
   const existe = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
   if (existe) {
     return res.render('inscription', { erreur: 'Ce nom est déjà pris.' });
@@ -58,11 +62,21 @@ app.get('/connexion', (req, res) => {
   res.render('connexion', { erreur: null });
 });
 
-app.post('/connexion', (req, res) => {
+const limiteConnexion = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: 'Trop de tentatives de connexion. Réessayez dans 15 minutes.'
+});
+
+app.post('/connexion', limiteConnexion, (req, res) => {
   const { username, password } = req.body;
   const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
-  if (!user || !bcrypt.compareSync(password, user.password)) {
-    return res.render('connexion', { erreur: 'Identifiants incorrects.' });
+  if (!user || !password || !bcrypt.compareSync(password, user.password)) {
+    console.log('Connexion échouée : utilisateur "' + username + '", ip ' + req.ip + ', le ' + new Date().toISOString());
+    return res.status(401).render('connexion', { erreur: 'Identifiants incorrects.' });
   }
   req.session.user = { id: user.id, username: user.username, role: user.role };
   res.redirect('/annonces');

@@ -161,3 +161,63 @@ Remplissage des lignes « Pourquoi l'IA » et « Ce qu'on a adapté » des entr�
 **Pourquoi l'IA :** gagner du temps sur la mise en forme de la traçabilité. les textes ont été rédigés avec Claude (claude.ai, Claude Opus 5.5).
 
 **Ce qu'on a adapté :** textes relus et validés par le trinôme avant le commit.
+
+## Entrée 4
+
+**Date/heure :** 16/12/2026 15:05
+
+**Outil et modèle :** Claude Code (extension VS Code), modèle Claude Opus 5.5 (claude-opus-5-5)
+
+**Prompt :**
+
+```
+phase 4 : corrections après l'audit reçu. gel du dépôt à 16h00 donc on va vite et on fait solide. une correction = un test avant (montre que la faille marche), le fix, un test après, une entrée dans SECURITE.md, un commit + git push. si une étape casse l'app, tu reviens en arrière et tu passes à la suivante.
+
+crée SECURITE.md (titre "Journal de sécurisation") avec pour chaque correction : la faille + gravité, d'où elle vient (audit reçu ou "trouvée par nous, non vue par l'audit"), le fichier/ligne avant, ce qu'on a changé, la preuve avant/après (commande curl + résultat).
+
+1. injection sql (audit : ' OR 1=1 --) : toutes les requêtes de app.js passent en requêtes préparées avec ? (db.prepare(...).get(a, b)). prix converti avec Number(). avant/après : connexion avec username=admin' -- et un mot de passe faux.
+
+2. mots de passe (audit : stockés en clair + affichés sur /admin) : utilise bcryptjs (pas bcrypt, pour ne pas avoir de compilation dans docker), coût 12. hachage à l'inscription et dans seed.js, bcrypt.compare à la connexion. retire la colonne mot de passe de la page admin et de la requête. supprime annonces.db en local pour que le seed se refasse. avant/après : contenu de /admin et un SELECT password dans la base.
+
+3. xss (non vue par l'audit) : remplace tous les <%- %> d'affichage de données par <%= %> (garde <%- include(...) %>). avant/après : publier une annonce avec le titre <script>alert(1)</script> et montrer le html renvoyé.
+
+4. config (audit : secret en dur ligne 17, cookie sans HttpOnly/SameSite, CSP/X-Frame-Options/X-Content-Type-Options manquants, X-Powered-By) :
+- secret = process.env.SESSION_SECRET ou, s'il n'existe pas, crypto.randomBytes(32).toString('hex') généré au démarrage. ajoute .env.example avec SESSION_SECRET= et .env dans .gitignore
+- cookie : httpOnly: true, sameSite: 'strict', secure: false (on est en http local, mets un commentaire qui dit de passer à true en https)
+- helmet avec sa CSP par défaut, et app.disable('x-powered-by')
+- vérifie que le css s'affiche toujours avec la CSP
+avant/après : curl -I sur /annonces et le Set-Cookie de /connexion.
+
+5. erreurs bavardes (audit) : middleware d'erreur à la fin qui log l'erreur côté serveur et renvoie juste "Une erreur est survenue" en 500. ajoute ENV NODE_ENV=production dans le Dockerfile. avant/après : GET /annonces/abc.
+
+6. force brute + mdp faible (audit) : express-rate-limit sur POST /connexion (5 essais / 15 min par ip, message clair). à l'inscription, mot de passe de 8 caractères minimum sinon message d'erreur. log des connexions ratées avec console.log (username + ip + date, jamais le mot de passe). avant/après : 6 connexions ratées de suite, et inscription avec "tom".
+
+7. seulement si tout le reste est fait et poussé : csrf avec csrf-csrf (token caché _csrf dans les formulaires publier, connexion, inscription). avant/après : POST /publier sans token = 403.
+
+à la fin :
+- npm audit (0 vulnérabilité attendue), docker compose up --build -d puis les tests de base (liste, connexion alice, publication, /admin 403 pour alice et 200 pour admin), puis docker compose down
+- mets à jour README.md si besoin (mot de passe des comptes de test inchangés : admin123, alice123, bob123 — ils font moins de 8 caractères mais ils sont créés par le seed, laisse les)
+- vérifie que le pdf de l'audit reçu est bien dans le dossier audit/ du dépôt (fais git pull d'abord). s'il n'y est pas, dis le moi
+- entrée dans IA.md pour ce prompt (pourquoi l'IA / ce qu'on a adapté laissés vides)
+- donne moi un tableau récap : correction, fait ou pas, résultat du test après, hash du commit
+```
+
+**Résumé de la réponse :**
+
+Les 7 corrections ont été faites, chacune avec un test avant (faille démontrée), la correction, un test après, une entrée dans SECURITE.md et un commit. Le push n'a pas pu être fait par Claude Code (pas d'identifiants GitHub dans son terminal), il est fait par nous.
+
+1. Requêtes SQL préparées.
+2. bcryptjs coût 12 et mots de passe retirés de /admin.
+3. `<%= %>` dans les vues.
+4. Secret de session par variable d'environnement, cookie SameSite=Strict, helmet, X-Powered-By désactivé.
+5. Gestionnaire d'erreur générique et NODE_ENV=production. `/annonces/abc` ne plantait plus après la correction 1, donc la preuve utilise un POST incomplet.
+6. Limite de 5 échecs de connexion par IP sur 15 min (seuls les échecs comptent), 8 caractères minimum à l'inscription, log des échecs.
+7. CSRF avec csrf-csrf et cookie-parser.
+
+npm audit : 0 vulnérabilité. Tests Docker OK. README mis à jour (secret de session, règle des 8 caractères, lien vers SECURITE.md). Le dossier audit/ n'existe pas dans le dépôt.
+
+**Fichiers créés ou modifiés :** app.js, seed.js, views/annonce.ejs, views/annonces.ejs, views/admin.ejs, views/publier.ejs, views/connexion.ejs, views/inscription.ejs, Dockerfile, docker-compose.yml, .gitignore, .dockerignore, .env.example, package.json, package-lock.json, README.md, SECURITE.md, IA.md
+
+**Pourquoi l'IA :**
+
+**Ce qu'on a adapté :**

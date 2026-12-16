@@ -138,3 +138,22 @@ Chaque correction suit le même déroulé : test qui montre la faille, correctio
     - essai 6 : `429 Trop de tentatives de connexion. Réessayez dans 15 minutes.` Un 7e essai avec le bon mot de passe est lui aussi bloqué (429) ;
     - 5 lignes `Connexion échouée : …` dans les logs, sans mot de passe ;
     - l'inscription avec le mot de passe `tom` affiche « Le mot de passe doit faire au moins 8 caractères. », alors que `tompass123` est accepté (302).
+
+## 7. CSRF (falsification de requête intersite)
+
+- **Gravité :** moyenne. Un site tiers peut faire envoyer un formulaire par le navigateur d'un utilisateur connecté, par exemple pour publier une annonce à sa place. Le cookie `SameSite=Strict` de la correction 4 limite déjà ce risque. Le jeton ajoute une seconde protection qui ne dépend pas du navigateur.
+- **Origine :** à préciser par le trinôme (audit reçu ou trouvée par nous)
+- **Avant :** les formulaires `views/publier.ejs`, `views/connexion.ejs` et `views/inscription.ejs` n'avaient pas de jeton. `POST /publier` acceptait toute requête qui portait le cookie de session.
+- **Correction :**
+  - `csrf-csrf` (double submit cookie) et `cookie-parser`.
+  - Le jeton est lié à l'identifiant de session et signé avec le secret de session. Il est vérifié sur toutes les requêtes POST (`app.use(doubleCsrfProtection)`).
+  - Champ caché `<input type="hidden" name="_csrf" value="<%= csrfToken %>">` dans les 3 formulaires. Le jeton est généré par le middleware `avecCsrf` sur les routes de ces formulaires.
+  - Cookie du jeton : `httpOnly`, `sameSite: 'strict'`, `secure: false` (commentaire pour passer à `true` en https). Le nom `x-csrf-token` est utilisé à la place du nom par défaut `__Host-…`, qui exige https.
+  - Un jeton absent ou faux renvoie `403 Formulaire expiré ou invalide, rechargez la page.`
+- **Preuve :**
+  ```
+  curl -b alice.txt -d "titre=CSRF&description=publiee sans token&prix=1" http://localhost:3000/publier
+  ```
+  - Avant : `302 -> /annonces/7`. L'annonce est publiée sans jeton.
+  - Après : `403 Formulaire expiré ou invalide, rechargez la page.` Avec un jeton faux (`_csrf=abc`), on obtient aussi 403. Avec le jeton lu dans la page `/publier` : `302 -> /annonces/8`.
+  - Non-régression avec jeton : inscription (302), connexion (302), déconnexion puis reconnexion admin (302), `/admin` (200). Le contrôle des 8 caractères marche toujours.

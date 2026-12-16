@@ -1,6 +1,7 @@
 <%- include('partials/header') %>
 <h1>Publier une annonce</h1>
 <form action="/publier" method="post" class="formulaire">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <label>Titre</label>
   <input type="text" name="titre">
   <label>Description</label>

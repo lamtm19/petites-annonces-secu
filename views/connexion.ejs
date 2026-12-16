@@ -2,6 +2,7 @@
 <h1>Connexion</h1>
 <% if (erreur) { %><p class="erreur"><%= erreur %></p><% } %>
 <form action="/connexion" method="post" class="formulaire">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <label>Identifiant</label>
   <input type="text" name="username">
   <label>Mot de passe</label>

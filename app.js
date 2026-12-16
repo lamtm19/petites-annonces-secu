@@ -4,6 +4,8 @@ const path = require('path');
 const crypto = require('crypto');
 const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
+const cookieParser = require('cookie-parser');
+const { doubleCsrf } = require('csrf-csrf');
 const bcrypt = require('bcryptjs');
 const db = require('./db');
 const seed = require('./seed');
@@ -11,6 +13,8 @@ const seed = require('./seed');
 seed();
 
 const app = express();
+
+const secretSession = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 app.disable('x-powered-by');
 app.use(helmet());
@@ -20,8 +24,9 @@ app.set('views', path.join(__dirname, 'views'));
 
 app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, 'public')));
+app.use(cookieParser());
 app.use(session({
-  secret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
+  secret: secretSession,
   resave: false,
   saveUninitialized: false,
   cookie: {
@@ -37,15 +42,36 @@ app.use((req, res, next) => {
   next();
 });
 
+const { generateCsrfToken, doubleCsrfProtection } = doubleCsrf({
+  getSecret: () => secretSession,
+  getSessionIdentifier: (req) => req.session.id,
+  cookieName: 'x-csrf-token',
+  cookieOptions: {
+    httpOnly: true,
+    sameSite: 'strict',
+    // passer à true quand le site est servi en https
+    secure: false
+  },
+  getCsrfTokenFromRequest: (req) => req.body._csrf
+});
+
+app.use(doubleCsrfProtection);
+
+function avecCsrf(req, res, next) {
+  req.session.csrf = true;
+  res.locals.csrfToken = generateCsrfToken(req, res);
+  next();
+}
+
 app.get('/', (req, res) => {
   res.redirect('/annonces');
 });
 
-app.get('/inscription', (req, res) => {
+app.get('/inscription', avecCsrf, (req, res) => {
   res.render('inscription', { erreur: null });
 });
 
-app.post('/inscription', (req, res) => {
+app.post('/inscription', avecCsrf, (req, res) => {
   const { username, password } = req.body;
   if (!password || password.length < 8) {
     return res.render('inscription', { erreur: 'Le mot de passe doit faire au moins 8 caractères.' });
@@ -58,7 +84,7 @@ app.post('/inscription', (req, res) => {
   res.redirect('/connexion');
 });
 
-app.get('/connexion', (req, res) => {
+app.get('/connexion', avecCsrf, (req, res) => {
   res.render('connexion', { erreur: null });
 });
 
@@ -71,7 +97,7 @@ const limiteConnexion = rateLimit({
   message: 'Trop de tentatives de connexion. Réessayez dans 15 minutes.'
 });
 
-app.post('/connexion', limiteConnexion, (req, res) => {
+app.post('/connexion', limiteConnexion, avecCsrf, (req, res) => {
   const { username, password } = req.body;
   const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
   if (!user || !password || !bcrypt.compareSync(password, user.password)) {
@@ -93,12 +119,12 @@ app.get('/annonces', (req, res) => {
   res.render('annonces', { annonces, titrePage: 'Toutes les annonces' });
 });
 
-app.get('/publier', (req, res) => {
+app.get('/publier', avecCsrf, (req, res) => {
   if (!req.session.user) return res.redirect('/connexion');
   res.render('publier');
 });
 
-app.post('/publier', (req, res) => {
+app.post('/publier', avecCsrf, (req, res) => {
   if (!req.session.user) return res.redirect('/connexion');
   const { titre, description, prix } = req.body;
   const result = db.prepare('INSERT INTO annonces (titre, description, prix, user_id) VALUES (?, ?, ?, ?)').run(titre, description, Number(prix), req.session.user.id);
@@ -126,6 +152,9 @@ app.get('/admin', (req, res) => {
 });
 
 app.use((err, req, res, next) => {
+  if (err.code === 'EBADCSRFTOKEN') {
+    return res.status(403).send('Formulaire expiré ou invalide, rechargez la page.');
+  }
   console.error(err);
   res.status(500).send('Une erreur est survenue');
 });

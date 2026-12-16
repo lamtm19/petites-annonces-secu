@@ -1,5 +1,20 @@
 # Utilisation de l'IA
 
+## Entrée 0 – Planification (Claude, claude.ai, modèle Claude Opus 5.5)
+- Date/heure : 16/12/2026 11:10
+- Prompt exact : « Réalise ce projet final en suivant la consigne a la lettre. Pour le code redige les prompts à envoyer a Claude Code. Utilise Claude extension si besoin pour rédiger sur Google Docs ou autre. Et sert toi du support de cours. A chaque fin de message rédige moi un A FAIRE pour que je sache ce qu'il me reste à faire pour finir ce devoir » (+ consigne PDF et support de cours en pièces jointes)
+- Réponse (résumé) : choix de la pile (Express/SQLite/EJS/Docker), plan des 5 phases, rédaction du prompt de build pour Claude Code.
+- Pourquoi l'IA : gain de temps sur une journée chronométrée ; la doc et le cours restent notre référence pour vérifier.
+- Ce qu'on a adapté :
+- Précautions : aucun secret ni mot de passe réel envoyé, seulement des comptes de test. En phase 3 on n'enverra pas le code de l'autre trinôme en entier à une IA, seulement de courts extraits.
+
+## Entrée 0 bis – Création du dépôt GitHub (Claude, claude.ai + extension Claude in Chrome, modèle Claude Opus 5.5)
+- Date/heure : 16/12/2026 12:12
+- Prompt exact : « prends le controle de mon pc pour créer le depot Github »
+- Réponse (résumé) : création du dépôt public lamtm19/petites-annonces-secu, vide (sans README/.gitignore/licence) pour éviter un conflit au premier push. La connexion à GitHub a été faite par moi, l'IA n'a pas eu le mot de passe.
+- Pourquoi l'IA : gagner du temps pendant que Claude Code finissait le build.
+- Ce qu'on a adapté : rien, on a vérifié le dépôt créé à la main.
+
 ## Entrée 1
 
 **Date/heure :** 16/12/2026 11:42
@@ -47,6 +62,59 @@ livrables :
 Création complète de l'application Express + EJS + SQLite (better-sqlite3) avec sessions : inscription, connexion/déconnexion, publication d'annonce, liste, détail, page admin listant les comptes, et recherche par mot-clé (optionnel). La base est créée et remplie au démarrage par seed.js (3 comptes, 4 annonces). Ajout du CSS, de la navbar, du Dockerfile, du docker-compose, du README. Lancement en local et tests curl : tous réussis (inscription, connexion alice, publication, liste, détail /annonces/1, /admin 403 pour alice et 200 pour admin, recherche). `docker compose up --build` non testé car le démon Docker n'était pas démarré sur le poste. Modifier/supprimer ses annonces non fait. Puis git init et premier commit.
 
 **Fichiers créés :** package.json, package-lock.json, app.js, db.js, seed.js, views/partials/header.ejs, views/partials/footer.ejs, views/annonces.ejs, views/annonce.ejs, views/publier.ejs, views/connexion.ejs, views/inscription.ejs, views/admin.ejs, public/style.css, Dockerfile, docker-compose.yml, .dockerignore, .gitignore, README.md, IA.md
+
+**Pourquoi l'IA :**
+
+**Ce qu'on a adapté :**
+
+## Entrée 2
+
+**Date/heure :** 16/12/2026 12:51
+
+**Outil et modèle :** Claude Code (extension VS Code), modèle Claude Opus 5.5 (claude-opus-5-5)
+
+**Prompt :**
+
+```
+phase 1 suite. docker desktop est lancé.
+
+1. vérifie que le démon tourne (docker info). lance `docker compose up --build -d`, attends le démarrage puis teste avec curl : GET /annonces (200), connexion alice, /admin refusé pour alice. montre moi les logs du conteneur. puis `docker compose down`. si ça plante, dis moi l'erreur exacte et corrige seulement ce qui bloque le lancement (rien d'autre).
+
+2. dans IA.md, ajoute ces 2 entrées AVANT l'entrée 1, tel quel :
+
+## Entrée 0 – Planification (Claude, claude.ai, modèle Claude Opus 5.5)
+- Date/heure : 16/12/2026 11:10
+- Prompt exact : « Réalise ce projet final en suivant la consigne a la lettre. Pour le code redige les prompts à envoyer a Claude Code. Utilise Claude extension si besoin pour rédiger sur Google Docs ou autre. Et sert toi du support de cours. A chaque fin de message rédige moi un A FAIRE pour que je sache ce qu'il me reste à faire pour finir ce devoir » (+ consigne PDF et support de cours en pièces jointes)
+- Réponse (résumé) : choix de la pile (Express/SQLite/EJS/Docker), plan des 5 phases, rédaction du prompt de build pour Claude Code.
+- Pourquoi l'IA : gain de temps sur une journée chronométrée ; la doc et le cours restent notre référence pour vérifier.
+- Ce qu'on a adapté :
+- Précautions : aucun secret ni mot de passe réel envoyé, seulement des comptes de test. En phase 3 on n'enverra pas le code de l'autre trinôme en entier à une IA, seulement de courts extraits.
+
+## Entrée 0 bis – Création du dépôt GitHub (Claude, claude.ai + extension Claude in Chrome, modèle Claude Opus 5.5)
+- Date/heure : 16/12/2026 12:12
+- Prompt exact : « prends le controle de mon pc pour créer le depot Github »
+- Réponse (résumé) : création du dépôt public lamtm19/petites-annonces-secu, vide (sans README/.gitignore/licence) pour éviter un conflit au premier push. La connexion à GitHub a été faite par moi, l'IA n'a pas eu le mot de passe.
+- Pourquoi l'IA : gagner du temps pendant que Claude Code finissait le build.
+- Ce qu'on a adapté : rien, on a vérifié le dépôt créé à la main.
+
+3. ajoute aussi l'entrée pour ce prompt-ci comme d'habitude.
+
+4. dans README.md, ajoute juste sous "Lancer avec Docker" : "Docker Desktop doit être démarré." et sous "Lancer sans Docker" remplace "Node.js 20 requis." par "Node.js 20 ou plus requis.".
+
+5. commit "phase 1 : docker vérifié + IA.md" puis :
+git remote add origin https://github.com/lamtm19/petites-annonces-secu.git
+git branch -M main
+git push -u origin main
+si le push demande une connexion, arrête toi et dis le moi.
+
+6. donne moi le résultat de chaque étape, et confirme avec `git ls-files` qu'aucun .db ni node_modules n'est poussé.
+```
+
+**Résumé de la réponse :**
+
+Le démon Docker ne répondait pas au départ : aucun processus Docker ne tournait. Claude Code a lancé Docker Desktop, puis `docker compose up --build -d`. Le build a échoué à `npm install` : `better-sqlite3` n'a pas de binaire précompilé pour Node 20 sous Linux et l'image `node:20-slim` n'a ni Python ni compilateur (`gyp ERR! find Python`). Seule correction : installation de `python3 make g++` dans le Dockerfile. Après la reconstruction, tests curl réussis dans le conteneur (GET /annonces 200, connexion alice 302, /admin 403 pour alice), logs affichés, puis `docker compose down`. Ajout des entrées 0, 0 bis et 2 dans IA.md, mise à jour du README, commit et push vers GitHub.
+
+**Fichiers modifiés :** Dockerfile, IA.md, README.md
 
 **Pourquoi l'IA :**
 

@@ -5,13 +5,15 @@ On peut s'inscrire, se connecter, publier une annonce, consulter les annonces et
 
 ## Lancer avec Docker
 
+Docker Desktop doit être démarré.
+
 ```
 docker compose up --build
 ```
 
 ## Lancer sans Docker
 
-Node.js 20 requis.
+Node.js 20 ou plus requis.
 
 ```
 npm install

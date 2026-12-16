@@ -1,0 +1,15 @@
+<%- include('partials/header') %>
+<h1><%= titrePage %></h1>
+<% if (annonces.length === 0) { %>
+  <p>Aucune annonce.</p>
+<% } %>
+<div class="liste">
+  <% annonces.forEach(function(a) { %>
+    <div class="carte">
+      <h2><a href="/annonces/<%= a.id %>"><%- a.titre %></a></h2>
+      <p class="prix"><%= a.prix %> €</p>
+      <p class="meta">par <%= a.username %> - <%= a.created_at %></p>
+    </div>
+  <% }) %>
+</div>
+<%- include('partials/footer') %>

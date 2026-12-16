@@ -1,0 +1,12 @@
+<%- include('partials/header') %>
+<h1>Connexion</h1>
+<% if (erreur) { %><p class="erreur"><%= erreur %></p><% } %>
+<form action="/connexion" method="post" class="formulaire">
+  <label>Identifiant</label>
+  <input type="text" name="username">
+  <label>Mot de passe</label>
+  <input type="password" name="password">
+  <button type="submit">Se connecter</button>
+</form>
+<p>Pas de compte ? <a href="/inscription">Inscription</a></p>
+<%- include('partials/footer') %>

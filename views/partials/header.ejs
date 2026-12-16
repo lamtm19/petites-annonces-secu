@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Petites annonces</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <nav>
+    <a href="/annonces" class="logo">Petites annonces</a>
+    <a href="/annonces">Annonces</a>
+    <a href="/publier">Publier</a>
+    <form action="/recherche" method="get" class="recherche">
+      <input type="text" name="q" placeholder="Rechercher...">
+    </form>
+    <span class="droite">
+      <% if (user) { %>
+        <% if (user.role === 'admin') { %><a href="/admin">Admin</a><% } %>
+        <span>Bonjour <%= user.username %></span>
+        <a href="/deconnexion">Déconnexion</a>
+      <% } else { %>
+        <a href="/connexion">Connexion</a>
+        <a href="/inscription">Inscription</a>
+      <% } %>
+    </span>
+  </nav>
+  <main>

@@ -1,0 +1,12 @@
+<%- include('partials/header') %>
+<h1>Publier une annonce</h1>
+<form action="/publier" method="post" class="formulaire">
+  <label>Titre</label>
+  <input type="text" name="titre">
+  <label>Description</label>
+  <textarea name="description" rows="5"></textarea>
+  <label>Prix (€)</label>
+  <input type="text" name="prix">
+  <button type="submit">Publier</button>
+</form>
+<%- include('partials/footer') %>

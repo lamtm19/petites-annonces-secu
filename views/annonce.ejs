@@ -1,0 +1,9 @@
+<%- include('partials/header') %>
+<div class="detail">
+  <h1><%- annonce.titre %></h1>
+  <p class="prix"><%= annonce.prix %> €</p>
+  <p><%- annonce.description %></p>
+  <p class="meta">Publiée par <%= annonce.username %> le <%= annonce.created_at %></p>
+  <a href="/annonces">&larr; Retour aux annonces</a>
+</div>
+<%- include('partials/footer') %>

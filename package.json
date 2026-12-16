@@ -1,0 +1,15 @@
+{
+  "name": "petites-annonces",
+  "version": "1.0.0",
+  "description": "Mini-site de petites annonces",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.4.1",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1"
+  }
+}

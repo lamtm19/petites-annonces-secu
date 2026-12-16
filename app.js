@@ -111,6 +111,11 @@ app.get('/admin', (req, res) => {
   res.render('admin', { users });
 });
 
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).send('Une erreur est survenue');
+});
+
 app.listen(3000, () => {
   console.log('Serveur lancé sur http://localhost:3000');
 });

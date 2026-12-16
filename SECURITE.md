@@ -92,3 +92,20 @@ Chaque correction suit le même déroulé : test qui montre la faille, correctio
     - `Content-Security-Policy: default-src 'self';…;frame-ancestors 'self';object-src 'none';script-src 'self';…`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, etc. ;
     - `Set-Cookie: connect.sid=…; Path=/; HttpOnly; SameSite=Strict`.
   - `GET /style.css` : `200`, `text/css`. Connexion et publication toujours OK.
+
+## 5. Messages d'erreur trop détaillés
+
+- **Gravité :** faible à moyenne. La pile d'appels montre au visiteur le type de base (SqliteError), les noms de colonnes, les chemins complets du serveur, les bibliothèques et les numéros de ligne. Ces informations aident à préparer une attaque.
+- **Origine :** audit reçu
+- **Avant :** aucun gestionnaire d'erreur dans `app.js`, donc Express affichait la pile complète. Le `Dockerfile` ne définissait pas `NODE_ENV`, donc l'app tournait en mode développement.
+- **Correction :**
+  - Middleware d'erreur à la fin de `app.js` : il écrit l'erreur dans les logs serveur (`console.error(err)`) et renvoie seulement `Une erreur est survenue` avec un code 500.
+  - Ajout de `ENV NODE_ENV=production` dans le `Dockerfile`.
+- **Preuve :**
+  - L'audit utilisait `GET /annonces/abc`. Depuis la correction 1 (requête préparée), cette URL ne provoque plus d'erreur SQL et renvoie `404 Annonce introuvable`. Le test avant/après utilise donc deux requêtes qui provoquaient encore une erreur 500 :
+    ```
+    curl -b alice.txt -d "description=x&prix=1" http://localhost:3000/publier     (sans titre)
+    curl -d "username=alice" http://localhost:3000/connexion                       (sans mot de passe)
+    ```
+  - Avant : HTTP 500 avec `<pre>SqliteError: NOT NULL constraint failed: annonces.titre<br> at C:\Users\…\TP Final\app.js:90:109<br> at Layer.handle … node_modules\express\lib\router\layer.js …`. Même chose avec `Error: Illegal arguments: undefined, string at Object.compareSync (…node_modules\bcryptjs…)`.
+  - Après : HTTP 500 avec seulement `Une erreur est survenue`. L'erreur détaillée n'apparaît que dans les logs du serveur. `GET /annonces/abc` renvoie `404 Annonce introuvable`.

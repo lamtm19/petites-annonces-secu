@@ -34,11 +34,11 @@ app.get('/inscription', (req, res) => {
 
 app.post('/inscription', (req, res) => {
   const { username, password } = req.body;
-  const existe = db.prepare("SELECT * FROM users WHERE username = '" + username + "'").get();
+  const existe = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
   if (existe) {
     return res.render('inscription', { erreur: 'Ce nom est déjà pris.' });
   }
-  db.prepare("INSERT INTO users (username, password, role) VALUES ('" + username + "', '" + password + "', 'user')").run();
+  db.prepare("INSERT INTO users (username, password, role) VALUES (?, ?, 'user')").run(username, password);
   res.redirect('/connexion');
 });
 
@@ -48,7 +48,7 @@ app.get('/connexion', (req, res) => {
 
 app.post('/connexion', (req, res) => {
   const { username, password } = req.body;
-  const user = db.prepare("SELECT * FROM users WHERE username = '" + username + "' AND password = '" + password + "'").get();
+  const user = db.prepare('SELECT * FROM users WHERE username = ? AND password = ?').get(username, password);
   if (!user) {
     return res.render('connexion', { erreur: 'Identifiants incorrects.' });
   }
@@ -75,19 +75,19 @@ app.get('/publier', (req, res) => {
 app.post('/publier', (req, res) => {
   if (!req.session.user) return res.redirect('/connexion');
   const { titre, description, prix } = req.body;
-  const result = db.prepare("INSERT INTO annonces (titre, description, prix, user_id) VALUES ('" + titre + "', '" + description + "', " + prix + ", " + req.session.user.id + ")").run();
+  const result = db.prepare('INSERT INTO annonces (titre, description, prix, user_id) VALUES (?, ?, ?, ?)').run(titre, description, Number(prix), req.session.user.id);
   res.redirect('/annonces/' + result.lastInsertRowid);
 });
 
 app.get('/annonces/:id', (req, res) => {
-  const annonce = db.prepare('SELECT annonces.*, users.username FROM annonces LEFT JOIN users ON annonces.user_id = users.id WHERE annonces.id = ' + req.params.id).get();
+  const annonce = db.prepare('SELECT annonces.*, users.username FROM annonces LEFT JOIN users ON annonces.user_id = users.id WHERE annonces.id = ?').get(req.params.id);
   if (!annonce) return res.status(404).send('Annonce introuvable');
   res.render('annonce', { annonce });
 });
 
 app.get('/recherche', (req, res) => {
   const q = req.query.q || '';
-  const annonces = db.prepare("SELECT annonces.*, users.username FROM annonces LEFT JOIN users ON annonces.user_id = users.id WHERE titre LIKE '%" + q + "%' OR description LIKE '%" + q + "%'").all();
+  const annonces = db.prepare('SELECT annonces.*, users.username FROM annonces LEFT JOIN users ON annonces.user_id = users.id WHERE titre LIKE ? OR description LIKE ?').all('%' + q + '%', '%' + q + '%');
   res.render('annonces', { annonces, titrePage: 'Résultats pour : ' + q });
 });
 

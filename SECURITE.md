@@ -62,3 +62,33 @@ Chaque correction suit le même déroulé : test qui montre la faille, correctio
   ```
   - Avant : `<h1><script>alert(1)</script></h1>` et, dans la liste, `<a href="/annonces/5"><script>alert(1)</script></a>`. Le script est exécuté.
   - Après : `<h1>&lt;script&gt;alert(1)&lt;/script&gt;</h1>`. Le texte est affiché, pas exécuté.
+
+## 4. Configuration : secret de session, cookie, en-têtes HTTP
+
+- **Gravité :** moyenne. Avec le secret en dur (visible sur le dépôt public), on peut forger un cookie de session valide. Sans en-têtes, l'app est exposée au clickjacking et au MIME sniffing. L'en-tête X-Powered-By révèle la techno utilisée.
+- **Origine :** audit reçu (secret en dur ligne 17, cookie sans HttpOnly/SameSite, CSP / X-Frame-Options / X-Content-Type-Options manquants, X-Powered-By)
+- **Avant :**
+  - `app.js`, ligne 17 : `secret: 'petitesannonces2026'`.
+  - Aucune option de cookie.
+  - Pas de helmet.
+- **Correction :**
+  - Le secret vient de `process.env.SESSION_SECRET`. Si la variable n'existe pas, un secret aléatoire est généré au démarrage avec `crypto.randomBytes(32).toString('hex')`. Les sessions sont alors perdues à chaque redémarrage, ce qui est acceptable ici.
+  - Ajout de `.env.example` (`SESSION_SECRET=`). `.env` est ajouté dans `.gitignore` et `.dockerignore`.
+  - `docker-compose.yml` transmet `SESSION_SECRET` (lu depuis `.env` s'il existe).
+  - Cookie : `httpOnly: true`, `sameSite: 'strict'`, `secure: false`, avec un commentaire indiquant de passer à `true` en https.
+  - `app.use(helmet())` avec sa CSP par défaut, et `app.disable('x-powered-by')`.
+  - Le CSS (`/style.css`, même origine) est toujours chargé : la CSP autorise `style-src 'self'`.
+- **Preuve :**
+  ```
+  curl -I http://localhost:3000/annonces
+  curl -i -d "username=alice&password=alice123" http://localhost:3000/connexion
+  ```
+  - Avant :
+    - `X-Powered-By: Express` ;
+    - aucun en-tête de sécurité ;
+    - `Set-Cookie: connect.sid=…; Path=/; HttpOnly`. HttpOnly était déjà mis par défaut par express-session, mais il n'y avait pas de SameSite.
+  - Après :
+    - plus de `X-Powered-By` ;
+    - `Content-Security-Policy: default-src 'self';…;frame-ancestors 'self';object-src 'none';script-src 'self';…`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, etc. ;
+    - `Set-Cookie: connect.sid=…; Path=/; HttpOnly; SameSite=Strict`.
+  - `GET /style.css` : `200`, `text/css`. Connexion et publication toujours OK.

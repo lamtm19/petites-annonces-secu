@@ -1,6 +1,8 @@
 const express = require('express');
 const session = require('express-session');
 const path = require('path');
+const crypto = require('crypto');
+const helmet = require('helmet');
 const bcrypt = require('bcryptjs');
 const db = require('./db');
 const seed = require('./seed');
@@ -9,15 +11,24 @@ seed();
 
 const app = express();
 
+app.disable('x-powered-by');
+app.use(helmet());
+
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
 app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(session({
-  secret: 'petitesannonces2026',
+  secret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
   resave: false,
-  saveUninitialized: false
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: 'strict',
+    // passer à true quand le site est servi en https
+    secure: false
+  }
 }));
 
 app.use((req, res, next) => {

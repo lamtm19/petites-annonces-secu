@@ -4,8 +4,8 @@
 - Date/heure : 16/12/2026 11:10
 - Prompt exact : « Réalise ce projet final en suivant la consigne a la lettre. Pour le code redige les prompts à envoyer a Claude Code. Utilise Claude extension si besoin pour rédiger sur Google Docs ou autre. Et sert toi du support de cours. A chaque fin de message rédige moi un A FAIRE pour que je sache ce qu'il me reste à faire pour finir ce devoir » (+ consigne PDF et support de cours en pièces jointes)
 - Réponse (résumé) : choix de la pile (Express/SQLite/EJS/Docker), plan des 5 phases, rédaction du prompt de build pour Claude Code.
-- Pourquoi l'IA : gain de temps sur une journée chronométrée ; la doc et le cours restent notre référence pour vérifier.
-- Ce qu'on a adapté :
+- Pourquoi l'IA : journée chronométrée (build en 2 h 30). on voulait un plan clair des 5 phases et un prompt de build prêt vite. une recherche classique ne donne pas un plan adapté à cette consigne précise.
+- Ce qu'on a adapté : on a vérifié le choix de pile avec la consigne (Node + Express + SQLite conseillé, comme LeoShop). on a relu le prompt avant de l'envoyer à Claude Code.
 - Précautions : aucun secret ni mot de passe réel envoyé, seulement des comptes de test. En phase 3 on n'enverra pas le code de l'autre trinôme en entier à une IA, seulement de courts extraits.
 
 ## Entrée 0 bis – Création du dépôt GitHub (Claude, claude.ai + extension Claude in Chrome, modèle Claude Opus 5.5)
@@ -63,9 +63,9 @@ Création complète de l'application Express + EJS + SQLite (better-sqlite3) ave
 
 **Fichiers créés :** package.json, package-lock.json, app.js, db.js, seed.js, views/partials/header.ejs, views/partials/footer.ejs, views/annonces.ejs, views/annonce.ejs, views/publier.ejs, views/connexion.ejs, views/inscription.ejs, views/admin.ejs, public/style.css, Dockerfile, docker-compose.yml, .dockerignore, .gitignore, README.md, IA.md
 
-**Pourquoi l'IA :**
+**Pourquoi l'IA :** coder toute l'app dans le temps imparti. on connaissait déjà la pile grâce à LeoShop, donc on pouvait relire et comprendre le code produit.
 
-**Ce qu'on a adapté :**
+**Ce qu'on a adapté :** on a relu le code route par route pour pouvoir l'expliquer à l'oral. on a vérifié les tests curl. docker n'avait pas été testé, donc on a demandé une vérification dans un 2e prompt.
 
 ## Entrée 2
 
@@ -116,7 +116,48 @@ Le démon Docker ne répondait pas au départ : aucun processus Docker ne tourna
 
 **Fichiers modifiés :** Dockerfile, IA.md, README.md
 
-**Pourquoi l'IA :**
+**Pourquoi l'IA :** l'erreur de build docker (gyp / Python introuvable pour better-sqlite3) n'était pas claire pour nous. l'IA a trouvé la cause plus vite qu'une recherche sur Stack Overflow.
 
-**Ce qu'on a adapté :**
+**Ce qu'on a adapté :** on a gardé une correction minimale (ajout de python3, make, g++ dans le Dockerfile) et rien d'autre. le push a été fait par nous, car la connexion GitHub est personnelle.
 
+## Entrée 3
+
+**Date/heure :** 16/12/2026 13:55
+
+**Outil et modèle :** Claude Code (extension VS Code), modèle Claude Opus 5.5 (claude-opus-5-5)
+
+**Prompt :**
+
+```
+dans IA.md, remplis les lignes vides "Pourquoi l'IA :" et "Ce qu'on a adapté :" avec ces textes, tel quel. ne touche à rien d'autre dans le fichier.
+
+entrée 0 :
+- Pourquoi l'IA : journée chronométrée (build en 2 h 30). on voulait un plan clair des 5 phases et un prompt de build prêt vite. une recherche classique ne donne pas un plan adapté à cette consigne précise.
+- Ce qu'on a adapté : on a vérifié le choix de pile avec la consigne (Node + Express + SQLite conseillé, comme LeoShop). on a relu le prompt avant de l'envoyer à Claude Code.
+
+entrée 0 bis : déjà remplie, n'y touche pas.
+
+entrée 1 :
+- Pourquoi l'IA : coder toute l'app dans le temps imparti. on connaissait déjà la pile grâce à LeoShop, donc on pouvait relire et comprendre le code produit.
+- Ce qu'on a adapté : on a relu le code route par route pour pouvoir l'expliquer à l'oral. on a vérifié les tests curl. docker n'avait pas été testé, donc on a demandé une vérification dans un 2e prompt.
+
+entrée 2 :
+- Pourquoi l'IA : l'erreur de build docker (gyp / Python introuvable pour better-sqlite3) n'était pas claire pour nous. l'IA a trouvé la cause plus vite qu'une recherche sur Stack Overflow.
+- Ce qu'on a adapté : on a gardé une correction minimale (ajout de python3, make, g++ dans le Dockerfile) et rien d'autre. le push a été fait par nous, car la connexion GitHub est personnelle.
+
+ajoute aussi l'entrée 3 pour ce prompt-ci, avec :
+- Pourquoi l'IA : gagner du temps sur la mise en forme de la traçabilité. les textes ont été rédigés avec Claude (claude.ai, Claude Opus 5.5).
+- Ce qu'on a adapté : textes relus et validés par le trinôme avant le commit.
+
+puis commit "IA.md : justifications" et git push. donne moi le résultat du push.
+```
+
+**Résumé de la réponse :**
+
+Remplissage des lignes « Pourquoi l'IA » et « Ce qu'on a adapté » des entrées 0, 1 et 2 avec les textes fournis, ajout de cette entrée 3, commit « IA.md : justifications » et push vers GitHub.
+
+**Fichiers modifiés :** IA.md
+
+**Pourquoi l'IA :** gagner du temps sur la mise en forme de la traçabilité. les textes ont été rédigés avec Claude (claude.ai, Claude Opus 5.5).
+
+**Ce qu'on a adapté :** textes relus et validés par le trinôme avant le commit.

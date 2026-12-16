@@ -1,6 +1,7 @@
 const express = require('express');
 const session = require('express-session');
 const path = require('path');
+const bcrypt = require('bcryptjs');
 const db = require('./db');
 const seed = require('./seed');
 
@@ -38,7 +39,7 @@ app.post('/inscription', (req, res) => {
   if (existe) {
     return res.render('inscription', { erreur: 'Ce nom est déjà pris.' });
   }
-  db.prepare("INSERT INTO users (username, password, role) VALUES (?, ?, 'user')").run(username, password);
+  db.prepare("INSERT INTO users (username, password, role) VALUES (?, ?, 'user')").run(username, bcrypt.hashSync(password, 12));
   res.redirect('/connexion');
 });
 
@@ -48,8 +49,8 @@ app.get('/connexion', (req, res) => {
 
 app.post('/connexion', (req, res) => {
   const { username, password } = req.body;
-  const user = db.prepare('SELECT * FROM users WHERE username = ? AND password = ?').get(username, password);
-  if (!user) {
+  const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
+  if (!user || !bcrypt.compareSync(password, user.password)) {
     return res.render('connexion', { erreur: 'Identifiants incorrects.' });
   }
   req.session.user = { id: user.id, username: user.username, role: user.role };
@@ -95,7 +96,7 @@ app.get('/admin', (req, res) => {
   if (!req.session.user || req.session.user.role !== 'admin') {
     return res.status(403).send('Accès refusé');
   }
-  const users = db.prepare('SELECT id, username, password, role FROM users').all();
+  const users = db.prepare('SELECT id, username, role FROM users').all();
   res.render('admin', { users });
 });
 

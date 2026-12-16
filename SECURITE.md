@@ -18,3 +18,30 @@ Chaque correction suit le même déroulé : test qui montre la faille, correctio
   - Avant : `302 -> /annonces`, puis la page affiche `Bonjour admin` et le lien `Admin` : connecté en admin avec un faux mot de passe.
   - Après : `200`, la page affiche `Identifiants incorrects`.
   - Non-régression : connexion d'alice (302), publication (302 vers /annonces/5), détail (200) et recherche « livres » (1 résultat) fonctionnent. La recherche `' OR 1=1 --` renvoie 0 résultat.
+
+## 2. Mots de passe stockés en clair et affichés sur /admin
+
+- **Gravité :** élevée (une fuite de la base ou un accès à /admin donne tous les mots de passe, souvent réutilisés ailleurs)
+- **Origine :** audit reçu
+- **Avant :**
+  - `seed.js`, lignes 23-25 : comptes insérés avec le mot de passe en clair (`'admin', 'admin123'`).
+  - `app.js`, ligne 41 : inscription qui stocke `password` tel quel.
+  - `app.js`, ligne 51 : connexion qui compare le mot de passe en SQL (`AND password = ?`).
+  - `app.js`, ligne 98 et `views/admin.ejs` : la colonne `password` est lue et affichée.
+- **Correction :**
+  - Utilisation de `bcryptjs`, coût 12. Hachage avec `bcrypt.hashSync(password, 12)` à l'inscription et dans `seed.js`.
+  - La connexion cherche l'utilisateur par son identifiant, puis vérifie avec `bcrypt.compareSync(password, user.password)`.
+  - La requête admin devient `SELECT id, username, role FROM users`, et la colonne « Mot de passe » est retirée de la vue.
+  - `annonces.db` est supprimée pour que le seed se refasse avec des hachés.
+  - `bcryptjs` est en JavaScript pur, donc rien à compiler dans Docker.
+- **Preuve :**
+  - `/admin` connecté en admin (`curl -b admin.txt http://localhost:3000/admin`) :
+    - Avant : `<th>Mot de passe</th>` … `<td>admin</td><td>admin123</td>`, `<td>alice</td><td>alice123</td>`, `<td>bob</td><td>bob123</td>`
+    - Après : seulement `ID | Identifiant | Rôle`, aucun mot de passe.
+  - Base (`SELECT username, password FROM users`) :
+    - Avant : `admin | admin123`, `alice | alice123`, `bob | bob123`
+    - Après : `admin | $2b$12$ihblWF9nQbDr…`, `alice | $2b$12$AgKYvcxTgj.e…`, `bob | $2b$12$LyhUiuVkxtjZ…`
+  - Non-régression :
+    - connexion admin : 302 ;
+    - inscription puis connexion d'un nouveau compte : 302 / 302 ;
+    - mauvais mot de passe : « Identifiants incorrects ».

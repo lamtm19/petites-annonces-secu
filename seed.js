@@ -1,3 +1,4 @@
+const bcrypt = require('bcryptjs');
 const db = require('./db');
 
 function seed() {
@@ -21,11 +22,12 @@ function seed() {
   const count = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
   if (count > 0) return;
 
-  db.exec(`
-    INSERT INTO users (username, password, role) VALUES ('admin', 'admin123', 'admin');
-    INSERT INTO users (username, password, role) VALUES ('alice', 'alice123', 'user');
-    INSERT INTO users (username, password, role) VALUES ('bob', 'bob123', 'user');
+  const insertUser = db.prepare('INSERT INTO users (username, password, role) VALUES (?, ?, ?)');
+  insertUser.run('admin', bcrypt.hashSync('admin123', 12), 'admin');
+  insertUser.run('alice', bcrypt.hashSync('alice123', 12), 'user');
+  insertUser.run('bob', bcrypt.hashSync('bob123', 12), 'user');
 
+  db.exec(`
     INSERT INTO annonces (titre, description, prix, user_id) VALUES ('Vélo de ville', 'Vélo en bon état, peu servi.', 120, 2);
     INSERT INTO annonces (titre, description, prix, user_id) VALUES ('Canapé 3 places', 'Canapé gris, à venir chercher sur place.', 200, 2);
     INSERT INTO annonces (titre, description, prix, user_id) VALUES ('iPhone 12', 'Écran intact, batterie à 85%.', 350, 3);

@@ -6,7 +6,7 @@
 <div class="liste">
   <% annonces.forEach(function(a) { %>
     <div class="carte">
-      <h2><a href="/annonces/<%= a.id %>"><%- a.titre %></a></h2>
+      <h2><a href="/annonces/<%= a.id %>"><%= a.titre %></a></h2>
       <p class="prix"><%= a.prix %> €</p>
       <p class="meta">par <%= a.username %> - <%= a.created_at %></p>
     </div>

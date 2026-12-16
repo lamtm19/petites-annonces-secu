@@ -45,3 +45,20 @@ Chaque correction suit le même déroulé : test qui montre la faille, correctio
     - connexion admin : 302 ;
     - inscription puis connexion d'un nouveau compte : 302 / 302 ;
     - mauvais mot de passe : « Identifiants incorrects ».
+
+## 3. XSS stockée (titre et description des annonces)
+
+- **Gravité :** élevée. Un script publié dans une annonce s'exécute chez tous les visiteurs, admin compris. Il peut faire des actions à leur place ou modifier la page.
+- **Origine :** trouvée par nous, non vue par l'audit
+- **Avant :** affichage brut, sans échappement, avec `<%- %>` :
+  - `views/annonce.ejs`, ligne 3 : `<%- annonce.titre %>`
+  - `views/annonce.ejs`, ligne 5 : `<%- annonce.description %>`
+  - `views/annonces.ejs`, ligne 9 : `<%- a.titre %>`
+- **Correction :** remplacement par `<%= %>`, qui échappe le HTML (`<` devient `&lt;`). Seuls les `<%- include(...) %>` gardent `<%-`, car ils insèrent nos propres gabarits.
+- **Preuve :**
+  ```
+  curl -b alice.txt --data-urlencode "titre=<script>alert(1)</script>" -d "description=test xss&prix=1" http://localhost:3000/publier
+  curl http://localhost:3000/annonces/5
+  ```
+  - Avant : `<h1><script>alert(1)</script></h1>` et, dans la liste, `<a href="/annonces/5"><script>alert(1)</script></a>`. Le script est exécuté.
+  - Après : `<h1>&lt;script&gt;alert(1)&lt;/script&gt;</h1>`. Le texte est affiché, pas exécuté.

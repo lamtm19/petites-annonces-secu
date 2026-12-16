@@ -78,6 +78,7 @@ Chaque correction suit le même déroulé : test qui montre la faille, correctio
   - Cookie : `httpOnly: true`, `sameSite: 'strict'`, `secure: false`, avec un commentaire indiquant de passer à `true` en https.
   - `app.use(helmet())` avec sa CSP par défaut, et `app.disable('x-powered-by')`.
   - Le CSS (`/style.css`, même origine) est toujours chargé : la CSP autorise `style-src 'self'`.
+  - Retouche : la directive `upgrade-insecure-requests` de la CSP est désactivée (`upgradeInsecureRequests: null`), le reste de la CSP par défaut est gardé. Le site est servi en http local. Ouvert par une IP (`http://192.168.x.x:3000`), le navigateur demandait le CSS et l'envoi des formulaires en https, ce qui cassait l'affichage et les formulaires. À réactiver quand le site passera en https.
 - **Preuve :**
   ```
   curl -I http://localhost:3000/annonces
@@ -142,7 +143,7 @@ Chaque correction suit le même déroulé : test qui montre la faille, correctio
 ## 7. CSRF (falsification de requête intersite)
 
 - **Gravité :** moyenne. Un site tiers peut faire envoyer un formulaire par le navigateur d'un utilisateur connecté, par exemple pour publier une annonce à sa place. Le cookie `SameSite=Strict` de la correction 4 limite déjà ce risque. Le jeton ajoute une seconde protection qui ne dépend pas du navigateur.
-- **Origine :** à préciser par le trinôme (audit reçu ou trouvée par nous)
+- **Origine :** trouvée par nous, non vue par l'audit
 - **Avant :** les formulaires `views/publier.ejs`, `views/connexion.ejs` et `views/inscription.ejs` n'avaient pas de jeton. `POST /publier` acceptait toute requête qui portait le cookie de session.
 - **Correction :**
   - `csrf-csrf` (double submit cookie) et `cookie-parser`.
@@ -157,3 +158,10 @@ Chaque correction suit le même déroulé : test qui montre la faille, correctio
   - Avant : `302 -> /annonces/7`. L'annonce est publiée sans jeton.
   - Après : `403 Formulaire expiré ou invalide, rechargez la page.` Avec un jeton faux (`_csrf=abc`), on obtient aussi 403. Avec le jeton lu dans la page `/publier` : `302 -> /annonces/8`.
   - Non-régression avec jeton : inscription (302), connexion (302), déconnexion puis reconnexion admin (302), `/admin` (200). Le contrôle des 8 caractères marche toujours.
+
+## Avec plus de temps
+
+- Stocker les sessions en base (par exemple dans SQLite) au lieu du MemoryStore. Le MemoryStore perd les sessions au redémarrage, sa mémoire grossit sans limite, et il ne marche pas avec plusieurs processus.
+- Servir le site en HTTPS, avec le cookie `secure: true` (session et jeton CSRF), HSTS et la directive `upgrade-insecure-requests` réactivée.
+- Ajouter une double authentification (2FA, par exemple TOTP), au moins pour le compte admin.
+- Mettre en place une CI GitHub Actions qui lance `npm audit` à chaque push et bloque si une faille est trouvée.

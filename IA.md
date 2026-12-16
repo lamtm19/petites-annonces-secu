@@ -218,6 +218,44 @@ npm audit : 0 vulnérabilité. Tests Docker OK. README mis à jour (secret de se
 
 **Fichiers créés ou modifiés :** app.js, seed.js, views/annonce.ejs, views/annonces.ejs, views/admin.ejs, views/publier.ejs, views/connexion.ejs, views/inscription.ejs, Dockerfile, docker-compose.yml, .gitignore, .dockerignore, .env.example, package.json, package-lock.json, README.md, SECURITE.md, IA.md
 
+**Pourquoi l'IA :** appliquer vite les corrections du cours (requêtes préparées, bcrypt, helmet, csrf-csrf, rate limit) sur toute l'app avant le gel de 16h, avec un test avant/après pour chacune.
+
+**Ce qu'on a adapté :** on a imposé l'ordre par gravité et un commit par correction. on a accepté 3 ajustements proposés par l'IA après les avoir compris : bcryptjs au lieu de bcrypt (pas de compilation dans docker), limite d'essais qui compte seulement les échecs (sinon toute la classe derrière la même ip serait bloquée), preuve de la correction 5 sur un POST sans champ.
+
+## Entrée 5
+
+**Date/heure :** 16/12/2026 15:16
+
+**Outil et modèle :** Claude Code (extension VS Code), modèle Claude Opus 5.5 (claude-opus-5-5)
+
+**Prompt :**
+
+```
+dernières retouches avant le gel, petites et ciblées :
+
+1. SECURITE.md, correction 7 (csrf) : origine = "trouvée par nous, non vue par l'audit". vérifie que la correction 3 (xss) a bien la même origine.
+
+2. helmet : désactive seulement la directive upgrade-insecure-requests (upgradeInsecureRequests: null dans contentSecurityPolicy.directives, en gardant le reste par défaut). teste que /annonces et /style.css répondent 200 et que la CSP est toujours présente. ajoute une ligne dans SECURITE.md sous la correction 4 pour expliquer pourquoi (site en http local, sinon le css et les formulaires cassent si on ouvre le site par une ip).
+
+3. ajoute à la fin de SECURITE.md une section "Avec plus de temps" : stockage des sessions en base au lieu du MemoryStore, HTTPS + cookie secure + HSTS, 2FA, une CI GitHub Actions qui bloque si npm audit trouve une faille.
+
+4. IA.md : entrée pour ce prompt. et dans l'entrée 4, remplis :
+- Pourquoi l'IA : appliquer vite les corrections du cours (requêtes préparées, bcrypt, helmet, csrf-csrf, rate limit) sur toute l'app avant le gel de 16h, avec un test avant/après pour chacune.
+- Ce qu'on a adapté : on a imposé l'ordre par gravité et un commit par correction. on a accepté 3 ajustements proposés par l'IA après les avoir compris : bcryptjs au lieu de bcrypt (pas de compilation dans docker), limite d'essais qui compte seulement les échecs (sinon toute la classe derrière la même ip serait bloquée), preuve de la correction 5 sur un POST sans champ.
+
+5. git add audit/Audit_1.pdf et le reste, un seul commit "phase 4 : audit reçu + retouches finales". ne fais pas de push, je le fais moi.
+```
+
+**Résumé de la réponse :**
+
+- Origine de la correction 7 mise à « trouvée par nous, non vue par l'audit ». La correction 3 avait déjà cette origine.
+- Directive CSP `upgrade-insecure-requests` désactivée dans helmet, le reste de la CSP par défaut est gardé. Tests : /annonces 200, /style.css 200, CSP toujours présente sans cette directive, connexion OK. Une ligne d'explication est ajoutée sous la correction 4.
+- Section « Avec plus de temps » ajoutée à SECURITE.md.
+- Lignes de l'entrée 4 remplies et entrée 5 ajoutée.
+- Le fichier audit/Audit_1.pdf n'était pas dans le dossier du projet. Le commit est donc fait par nous après l'ajout du PDF.
+
+**Fichiers modifiés :** app.js, SECURITE.md, IA.md
+
 **Pourquoi l'IA :**
 
 **Ce qu'on a adapté :**

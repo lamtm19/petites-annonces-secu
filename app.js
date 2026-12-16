@@ -17,7 +17,13 @@ const app = express();
 const secretSession = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 app.disable('x-powered-by');
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      upgradeInsecureRequests: null
+    }
+  }
+}));
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
